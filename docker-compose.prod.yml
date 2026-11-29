@@ -20,7 +20,13 @@ services:
     restart: unless-stopped
     # Host networking is the most reliable setup for the TURN relay (Linux hosts).
     network_mode: host
-    env_file: .env
+    # .env for plain `docker compose`; stack.env is written by Portainer from the
+    # stack's "Environment variables". Both optional so either setup works.
+    env_file:
+      - path: .env
+        required: false
+      - path: stack.env
+        required: false
     environment:
       ROOMCAST_EXTERNAL_IP: "${ROOMCAST_EXTERNAL_IP:?set ROOMCAST_EXTERNAL_IP in .env}"
       ROOMCAST_ADMIN_USER: "${ROOMCAST_ADMIN_USER:?set ROOMCAST_ADMIN_USER in .env}"
