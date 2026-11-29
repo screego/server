@@ -7,11 +7,11 @@ import (
 	"strings"
 	"time"
 
+	"github.com/Innovits/RoomCast/ws/outgoing"
 	"github.com/gorilla/websocket"
 	"github.com/rs/xid"
 	"github.com/rs/zerolog"
 	"github.com/rs/zerolog/log"
-	"github.com/screego/server/ws/outgoing"
 )
 
 var ping = func(conn *websocket.Conn) error {
@@ -40,14 +40,12 @@ type ClientMessage struct {
 }
 
 type ClientInfo struct {
-	ID                xid.ID
-	Authenticated     bool
-	AuthenticatedUser string
-	Write             chan outgoing.Message
-	Addr              net.IP
+	ID    xid.ID
+	Write chan outgoing.Message
+	Addr  net.IP
 }
 
-func newClient(conn *websocket.Conn, req *http.Request, read chan ClientMessage, authenticatedUser string, authenticated, trustProxy bool) *Client {
+func newClient(conn *websocket.Conn, req *http.Request, read chan ClientMessage, trustProxy bool) *Client {
 	ip := conn.RemoteAddr().(*net.TCPAddr).IP
 	if realIP := req.Header.Get("X-Real-IP"); trustProxy && realIP != "" {
 		ip = net.ParseIP(realIP)
@@ -56,11 +54,9 @@ func newClient(conn *websocket.Conn, req *http.Request, read chan ClientMessage,
 	client := &Client{
 		conn: conn,
 		info: ClientInfo{
-			Authenticated:     authenticated,
-			AuthenticatedUser: authenticatedUser,
-			ID:                xid.New(),
-			Addr:              ip,
-			Write:             make(chan outgoing.Message, 1),
+			ID:    xid.New(),
+			Addr:  ip,
+			Write: make(chan outgoing.Message, 32),
 		},
 		read: read,
 	}

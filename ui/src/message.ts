@@ -1,37 +1,7 @@
-export enum ShareMode {
-    Everyone = 'Everyone',
-    Selected = 'Selected',
-}
+import {Role} from './api';
+import {AnnotationOp} from './annotate';
 
 type Typed<Base, Type extends string> = {type: Type; payload: Base};
-
-export interface UIConfig {
-    authMode: 'turn' | 'none' | 'all';
-    user: string;
-    loggedIn: boolean;
-    version: string;
-    roomName: string;
-    closeRoomWhenOwnerLeaves: boolean;
-}
-
-export interface RoomConfiguration {
-    id?: string;
-    closeOnOwnerLeave?: boolean;
-    mode: RoomMode;
-    username?: string;
-}
-
-export enum RoomMode {
-    Turn = 'turn',
-    Stun = 'stun',
-    Local = 'local',
-}
-
-export interface JoinConfiguration {
-    id: string;
-    password?: string;
-    username?: string;
-}
 
 export interface StringMessage {
     message: string;
@@ -49,20 +19,46 @@ export interface ICEServer {
     username: string;
 }
 
+export interface QueueEntry {
+    id: string;
+    name: string;
+    position?: number;
+    granted?: boolean;
+}
+
+export interface DisplayState {
+    volume: number;
+    muted: boolean;
+    spotlight?: string;
+}
+
 export interface RoomInfo {
     id: string;
-    share: ShareMode;
-    mode: RoomMode;
+    maxStreams: number;
     users: RoomUser[];
+    queue: QueueEntry[];
+    display: DisplayState;
+    /** Only sent to room displays. */
+    code?: string;
+}
+
+export interface Notice {
+    level: 'info' | 'success' | 'warning';
+    key: string;
+    name?: string;
 }
 
 export interface RoomUser {
     id: string;
     name: string;
+    role: Role;
     streaming: boolean;
+    /** Set while the presenter paused the share. */
+    paused?: PauseMode;
     you: boolean;
-    owner: boolean;
 }
+
+export type PauseMode = 'freeze' | 'black';
 
 export interface P2PMessage<T> {
     sid: string;
@@ -80,9 +76,23 @@ export type HostOffer = Typed<P2PMessage<RTCSessionDescriptionInit>, 'hostoffer'
 export type ClientAnswer = Typed<P2PMessage<RTCSessionDescriptionInit>, 'clientanswer'>;
 export type StartSharing = Typed<{}, 'share'>;
 export type StopShare = Typed<{}, 'stopshare'>;
-export type RoomCreate = Typed<RoomConfiguration & {joinIfExist?: boolean}, 'create'>;
-export type JoinRoom = Typed<JoinConfiguration, 'join'>;
+export type JoinRoom = Typed<
+    {id: string; role: Role; username?: string; code?: string; key?: string},
+    'join'
+>;
+export type NoticeMessage = Typed<Notice, 'notice'>;
+export type RequestShare = Typed<{}, 'requestshare'>;
+export type CancelRequest = Typed<{}, 'cancelrequest'>;
+export type DeclineRequest = Typed<{id: string}, 'declinerequest'>;
+export type Handover = Typed<{id: string}, 'handover'>;
+export type DisplayControl = Typed<
+    {volume?: number; muted?: boolean; spotlight?: string},
+    'displaycontrol'
+>;
 export type EndShare = Typed<string, 'endshare'>;
+export type Annotate = Typed<AnnotationOp, 'annotate'>;
+export type Pause = Typed<{mode: PauseMode | ''}, 'pause'>;
+export type Annotation = Typed<AnnotationOp & {user: string}, 'annotation'>;
 
 export type IncomingMessage =
     | Room
@@ -93,10 +103,11 @@ export type IncomingMessage =
     | ClientICECandidate
     | HostOffer
     | EndShare
+    | NoticeMessage
+    | Annotation
     | ClientAnswer;
 
 export type OutgoingMessage =
-    | RoomCreate
     | Name
     | JoinRoom
     | HostICECandidate
@@ -104,4 +115,11 @@ export type OutgoingMessage =
     | HostOffer
     | StopShare
     | ClientAnswer
-    | StartSharing;
+    | StartSharing
+    | RequestShare
+    | CancelRequest
+    | DeclineRequest
+    | Handover
+    | Annotate
+    | Pause
+    | DisplayControl;

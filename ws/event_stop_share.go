@@ -1,11 +1,5 @@
 package ws
 
-import (
-	"bytes"
-
-	"github.com/screego/server/ws/outgoing"
-)
-
 func init() {
 	register("stopshare", func() Event {
 		return &StopShare{}
@@ -20,17 +14,9 @@ func (e *StopShare) Execute(rooms *Rooms, current ClientInfo) error {
 		return err
 	}
 
-	room.Users[current.ID].Streaming = false
-	for id, session := range room.Sessions {
-		if bytes.Equal(session.Host.Bytes(), current.ID.Bytes()) {
-			client, ok := room.Users[session.Client]
-			if ok {
-				client.WriteTimeout(outgoing.EndShare(id))
-			}
-			room.closeSession(rooms, id)
-		}
-	}
-
-	room.notifyInfoChanged()
+	room.stopSharing(rooms, current.ID)
+	room.promote(rooms)
+	room.scheduleSessionEnd(rooms)
+	room.notifyInfoChanged(rooms)
 	return nil
 }

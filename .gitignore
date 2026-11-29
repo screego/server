@@ -3,3 +3,5 @@
 *-packr.go
 /dist/
 *.local
+.env
+/data

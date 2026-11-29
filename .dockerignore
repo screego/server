@@ -1,0 +1,8 @@
+.git
+.idea
+dist
+ui/node_modules
+ui/build
+*.local
+.env
+docker-compose*.yml

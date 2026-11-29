@@ -1,94 +1,54 @@
-# Development
+# Ontwikkeling
 
-Screego requires:
-
-- Go 1.15+
-- Node 13.x
-- Yarn 9+
-
-## Setup
-
-### Clone Repository
-
-Clone screego/server source from git:
+Vereisten: Go 1.26+, Node 22+ met Yarn 1.x (of alleen Docker).
 
 ```bash
-$ git clone https://github.com/screego/server.git && cd server
+git clone https://github.com/Innovits/RoomCast.git && cd RoomCast
+go mod download
+(cd ui && yarn install)
 ```
 
-### GOPATH
+## Starten
 
-If you are in GOPATH, enable [go modules](https://github.com/golang/go/wiki/Modules) explicitly:
+Backend (gebruikt `roomcast.config.development`, met beheer `admin` / `admin`):
 
 ```bash
-$ export GO111MODULE=on
+echo "ROOMCAST_EXTERNAL_IP=127.0.0.1" > roomcast.config.development.local
+go run . serve
 ```
 
-### Download Dependencies:
+Frontend met hot reload op <http://localhost:3000> (API-verkeer gaat naar de backend op 5050):
 
 ```bash
-# Server
-$ go mod download
-# UI
-$ (cd ui && yarn install)
+cd ui && yarn start
 ```
 
-## Start / Linting
-
-### Backend
-
-Create a file named `screego.config.development.local` inside the screego folder with the content:
-
-```ini
-SCREEGO_EXTERNAL_IP=YOURIP
-```
-
-and replace `YOURIP` with your external ip.
-
-Start the server in development mode.
+## Controleren
 
 ```bash
-$ go run . serve
+go vet ./... && go test ./...
+(cd ui && yarn testformat && yarn build)
 ```
 
-The backend is available on [http://localhost:5050](http://localhost:5050)
-
-?> When accessing `localhost:5050` it is normal that there are panics with `no such file or directory`.
-The UI will be started separately.
-
-### Frontend
-
-Start the UI development server.
-
-_Commands must be executed inside the ui directory._
+## Bouwen
 
 ```bash
-$ yarn start
+docker build -t roomcast .
 ```
 
-Open [http://localhost:3000](http://localhost:3000) inside your favorite browser.
-
-### Lint
-
-Screego uses [golangci-lint](https://github.com/golangci/golangci-lint) for linting.
-
-After installation you can check the source code with:
+Of zonder Docker:
 
 ```bash
-$ golangci-lint run
+(cd ui && yarn build)
+go build -ldflags "-X main.version=$(git describe --tags --always) -X main.mode=prod" -o roomcast .
 ```
 
-## Build
+## Structuur
 
-1. [Setup](#setup)
-
-1. Build the UI
-
-   ```bash
-   $ (cd ui && yarn build)
-   ```
-
-1. Build the binary
-   ```bash
-   go build -ldflags "-X main.version=$(git describe --tags HEAD) -X main.mode=prod" -o screego ./main.go
-   ```
+| Map | Inhoud |
+|---|---|
+| `admin/` | Beheer-API, opslag van ruimtes en huisstijl |
+| `ws/` | Websocket-signalering, ruimtes en rollen |
+| `turn/` | Ingebouwde TURN-server |
+| `kiosk/` | Installatiescript voor kiosk-apparaten |
+| `ui/` | React-frontend (start, presenteren, scherm, beheer) |

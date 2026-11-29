@@ -8,12 +8,12 @@ export default defineConfig({
         port: 3000,
         open: false,
         proxy: {
-            '^/(config|logout|login|stream)$': {
+            '^/(config|stream|api/.*|admin/api/.*|branding/.*|kiosk/.*)$': {
                 target: 'http://localhost:5050',
                 ws: true,
             },
         },
     },
-    build: {outDir: 'build/'},
+    build: {outDir: 'build/', chunkSizeWarningLimit: 900},
     plugins: [react()],
 });

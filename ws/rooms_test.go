@@ -94,8 +94,8 @@ func msg(r *rand.Rand, room string) []byte {
 		typed.Type = "stopshare"
 		e = &StopShare{}
 	case 7:
-		typed.Type = "create"
-		e = &Create{ID: room, CloseOnOwnerLeave: r.Intn(2) == 0, JoinIfExist: r.Intn(2) == 0, Mode: ConnectionSTUN, UserName: "hello"}
+		typed.Type = "join"
+		e = &Join{ID: room, Role: RoleShare, UserName: "hello"}
 	}
 
 	b, err := json.Marshal(e)
@@ -109,4 +109,24 @@ func msg(r *rand.Rand, room string) []byte {
 		panic(err)
 	}
 	return b
+}
+
+func TestCleanName(t *testing.T) {
+	if got := cleanName("  Alice  "); got != "Alice" {
+		t.Fatalf("got %q", got)
+	}
+	long := cleanName(string(make([]rune, 100)) + "x")
+	if len([]rune(long)) != maxNameLength {
+		t.Fatalf("expected %d runes, got %d", maxNameLength, len([]rune(long)))
+	}
+}
+
+func TestStreamCount(t *testing.T) {
+	room := &Room{Users: map[xid.ID]*User{}}
+	for i := 0; i < MaxStreams+1; i++ {
+		room.Users[xid.New()] = &User{Role: RoleShare, Streaming: i < MaxStreams}
+	}
+	if got := room.streamCount(); got != MaxStreams {
+		t.Fatalf("expected %d streams, got %d", MaxStreams, got)
+	}
 }

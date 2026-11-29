@@ -1,17 +1,29 @@
-# Frequently Asked Questions
+# Veelgestelde vragen
 
-## Stream doesn't load
+## Het beeld komt niet door
 
-Check that
-* you are using https to access Screego.
-* `SCREEGO_EXTERNAL_IP` is set to your external IP. See [Configuration](config.md)
-* you are using TURN for NAT-Traversal. See [NAT-Traversal](nat-traversal.md). *On app.screego.net it's enabled without login; when self-hosting it requires user login*
-* your browser doesn't block WebRTC (extensions or other settings)
-* you have opened ports in your firewall. By default 5050, 3478 and any UDP port when using TURN.
+- Kan het apparaat de server bereiken op poort 5050 (of 443) en 3478, en de UDP relay-poorten?
+- Staat `ROOMCAST_EXTERNAL_IP` op het adres waarop apparaten de server bereiken?
+- Draait de server in Docker zonder `network_mode: host`? Publiceer dan ook de relay-poorten
+  (`ROOMCAST_TURN_PORT_RANGE`), zoals in `docker-compose.yml`.
 
-## Automatically create room on join
+## "Scherm delen wordt niet ondersteund"
 
-Sometimes you want to reuse the screego room, but always have to recreate it.
-By passing `create=true` in the url, you can automatically create the room if it does not exist.
+Scherm delen kan alleen vanaf een laptop of computer (Chrome, Edge, Firefox, Safari) en alleen
+via https of `localhost`. Telefoons en tablets kunnen geen scherm delen in de browser.
 
-Example: https://app.screego.net/?room=not-existing-room&create=true
+## Iemand anders presenteert al
+
+Tot 4 presentaties verschijnen automatisch naast elkaar of in een raster. Zijn alle plekken
+bezet, dan kun je het scherm aanvragen: je komt in de wachtrij en een presentator kan zijn plek
+aan je afstaan. Stopt iemand, dan krijgt de eerste in de wachtrij de plek automatisch (60
+seconden gereserveerd).
+
+## De code werkt niet meer
+
+Als "Nieuwe code na elke sessie" aan staat, krijgt de ruimte na afloop een nieuwe code. Kijk op
+het scherm in de ruimte voor de actuele code.
+
+## Ik ben het beheerwachtwoord vergeten
+
+Pas `ROOMCAST_ADMIN_PASSWORD` aan in `.env` en herstart de container.

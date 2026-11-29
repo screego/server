@@ -1,0 +1,32 @@
+# Production: builds RoomCast straight from the git repository, no local checkout needed.
+#
+#   cp .env.example .env        # fill in the values
+#   docker compose -f docker-compose.prod.yml up -d --build
+#
+# Update to the latest commit:
+#   docker compose -f docker-compose.prod.yml build --pull --no-cache
+#   docker compose -f docker-compose.prod.yml up -d
+#
+# Presenters need HTTPS for screen sharing: put a reverse proxy (Caddy, nginx,
+# Traefik) with TLS in front of port 5050. See docs/proxy.md.
+services:
+  roomcast:
+    build:
+      # Branch or tag after the '#', e.g. ...RoomCast.git#v1.0.0
+      context: "${ROOMCAST_GIT:-https://github.com/Innovits/RoomCast.git#master}"
+      args:
+        VERSION: "${ROOMCAST_VERSION:-master}"
+    image: roomcast:prod
+    restart: unless-stopped
+    # Host networking is the most reliable setup for the TURN relay (Linux hosts).
+    network_mode: host
+    env_file: .env
+    environment:
+      ROOMCAST_EXTERNAL_IP: "${ROOMCAST_EXTERNAL_IP:?set ROOMCAST_EXTERNAL_IP in .env}"
+      ROOMCAST_ADMIN_USER: "${ROOMCAST_ADMIN_USER:?set ROOMCAST_ADMIN_USER in .env}"
+      ROOMCAST_ADMIN_PASSWORD: "${ROOMCAST_ADMIN_PASSWORD:?set ROOMCAST_ADMIN_PASSWORD in .env}"
+    volumes:
+      - roomcast-data:/data
+
+volumes:
+  roomcast-data:

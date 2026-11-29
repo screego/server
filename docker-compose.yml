@@ -1,0 +1,36 @@
+# Local development: builds RoomCast from this working copy.
+#
+#   docker compose up --build
+#
+# Home:   http://localhost:5050
+# Admin:  http://localhost:5050/admin   (admin / admin)
+#
+# To test from other devices on your network (e.g. a TV as room display), set
+# ROOMCAST_EXTERNAL_IP to the LAN IP of this machine:
+#   ROOMCAST_EXTERNAL_IP=192.168.1.10 docker compose up --build
+# Note: browsers only allow screen sharing on https or http://localhost.
+services:
+  roomcast:
+    build:
+      context: .
+      args:
+        VERSION: local
+    image: roomcast:local
+    restart: unless-stopped
+    ports:
+      - "5050:5050"
+      - "3478:3478/tcp"
+      - "3478:3478/udp"
+      - "40000-40100:40000-40100/udp"
+    environment:
+      ROOMCAST_EXTERNAL_IP: "${ROOMCAST_EXTERNAL_IP:-127.0.0.1}"
+      ROOMCAST_TURN_PORT_RANGE: "40000:40100"
+      ROOMCAST_TURN_DENY_PEERS: ""
+      ROOMCAST_ADMIN_USER: "admin"
+      ROOMCAST_ADMIN_PASSWORD: "admin"
+      ROOMCAST_LOG_LEVEL: "debug"
+    volumes:
+      - roomcast-data:/data
+
+volumes:
+  roomcast-data:

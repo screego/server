@@ -9,11 +9,11 @@ import (
 	"sync"
 	"time"
 
+	"github.com/Innovits/RoomCast/config"
+	"github.com/Innovits/RoomCast/config/ipdns"
+	"github.com/Innovits/RoomCast/util"
 	"github.com/pion/turn/v4"
 	"github.com/rs/zerolog/log"
-	"github.com/screego/server/config"
-	"github.com/screego/server/config/ipdns"
-	"github.com/screego/server/util"
 )
 
 type Server interface {
@@ -36,7 +36,7 @@ type Entry struct {
 	password []byte
 }
 
-const Realm = "screego"
+const Realm = "roomcast"
 
 type Generator struct {
 	turn.RelayAddressGenerator

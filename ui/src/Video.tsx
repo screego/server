@@ -1,6 +1,14 @@
 import React from 'react';
 
-export const Video = ({src, className}: {src: MediaStream; className?: string}) => {
+export const Video = ({
+    src,
+    className,
+    style,
+}: {
+    src: MediaStream;
+    className?: string;
+    style?: React.CSSProperties;
+}) => {
     const [element, setElement] = React.useState<HTMLVideoElement | null>(null);
 
     React.useEffect(() => {
@@ -10,5 +18,5 @@ export const Video = ({src, className}: {src: MediaStream; className?: string}) 
         }
     }, [element, src]);
 
-    return <video muted ref={setElement} className={className} />;
+    return <video muted playsInline ref={setElement} className={className} style={style} />;
 };

@@ -1,13 +1,13 @@
 import React from 'react';
 import {
-    Dialog,
-    DialogTitle,
-    DialogContent,
-    TextField,
-    DialogActions,
-    Button,
     Autocomplete,
     Box,
+    Button,
+    Dialog,
+    DialogActions,
+    DialogContent,
+    DialogTitle,
+    TextField,
 } from '@mui/material';
 import {
     CodecBestQuality,
@@ -15,17 +15,10 @@ import {
     codecName,
     loadSettings,
     PreferredCodec,
-    Settings,
-    VideoDisplayMode,
+    saveSettings,
 } from './settings';
 import {NumberField} from './NumberField';
-
-export interface SettingDialogProps {
-    open: boolean;
-    setOpen: (open: boolean) => void;
-    updateName: (s: string) => void;
-    saveSettings: (s: Settings) => void;
-}
+import {useI18n} from './i18n';
 
 const getAvailableCodecs = (): PreferredCodec[] => {
     if ('getCapabilities' in RTCRtpSender) {
@@ -36,107 +29,77 @@ const getAvailableCodecs = (): PreferredCodec[] => {
 
 const NativeCodecs = getAvailableCodecs();
 
-export const SettingDialog = ({open, setOpen, updateName, saveSettings}: SettingDialogProps) => {
-    const [settingsInput, setSettingsInput] = React.useState(loadSettings);
+export const SettingDialog = ({open, onClose}: {open: boolean; onClose: () => void}) => {
+    const {t} = useI18n();
+    const [settings, setSettings] = React.useState(loadSettings);
 
-    const doSubmit = () => {
-        saveSettings(settingsInput);
-        updateName(settingsInput.name ?? '');
-        setOpen(false);
+    React.useEffect(() => {
+        if (open) setSettings(loadSettings());
+    }, [open]);
+
+    const save = (event?: React.FormEvent) => {
+        event?.preventDefault();
+        saveSettings({...loadSettings(), ...settings, name: loadSettings().name});
+        onClose();
     };
 
-    const {name, preferCodec, displayMode, framerate, width, height} = settingsInput;
+    const {preferCodec, framerate, width, height} = settings;
 
     return (
-        <Dialog open={open} onClose={() => setOpen(false)} maxWidth={'xs'} fullWidth>
-            <DialogTitle>Settings</DialogTitle>
+        <Dialog open={open} onClose={onClose} maxWidth="xs" fullWidth>
+            <DialogTitle>{t('quality.title')}</DialogTitle>
             <DialogContent>
-                <form onSubmit={doSubmit}>
-                    <Box sx={{paddingBottom: 1}}>
-                        <TextField
-                            autoFocus
-                            margin="dense"
-                            label="Username"
-                            value={name}
-                            onChange={(e) =>
-                                setSettingsInput((c) => ({...c, name: e.target.value}))
+                <Box component="form" onSubmit={save} sx={{display: 'grid', gap: 2, pt: 1}}>
+                    {NativeCodecs.length > 0 && (
+                        <Autocomplete<PreferredCodec>
+                            options={[CodecBestQuality, CodecDefault, ...NativeCodecs]}
+                            getOptionLabel={({mimeType, sdpFmtpLine}) =>
+                                codecName(mimeType, t) + (sdpFmtpLine ? ` (${sdpFmtpLine})` : '')
                             }
-                            fullWidth
-                        />
-                    </Box>
-                    {NativeCodecs.length > 0 ? (
-                        <Box sx={{paddingY: 1}}>
-                            <Autocomplete<PreferredCodec>
-                                options={[CodecBestQuality, CodecDefault, ...NativeCodecs]}
-                                getOptionLabel={({mimeType, sdpFmtpLine}) =>
-                                    codecName(mimeType) + (sdpFmtpLine ? ` (${sdpFmtpLine})` : '')
-                                }
-                                value={preferCodec}
-                                isOptionEqualToValue={(a, b) =>
-                                    a.mimeType === b.mimeType && a.sdpFmtpLine === b.sdpFmtpLine
-                                }
-                                fullWidth
-                                onChange={(_, value) =>
-                                    setSettingsInput((c) => ({
-                                        ...c,
-                                        preferCodec: value ?? undefined,
-                                    }))
-                                }
-                                renderInput={(params) => (
-                                    <TextField {...params} label="Preferred Codec" />
-                                )}
-                            />
-                        </Box>
-                    ) : undefined}
-                    <Box sx={{paddingTop: 1}}>
-                        <Autocomplete<VideoDisplayMode>
-                            options={Object.values(VideoDisplayMode)}
+                            value={preferCodec}
+                            isOptionEqualToValue={(a, b) =>
+                                a.mimeType === b.mimeType && a.sdpFmtpLine === b.sdpFmtpLine
+                            }
                             onChange={(_, value) =>
-                                setSettingsInput((c) => ({
-                                    ...c,
-                                    displayMode: value ?? VideoDisplayMode.FitToWindow,
-                                }))
+                                setSettings((c) => ({...c, preferCodec: value ?? undefined}))
                             }
-                            value={displayMode}
-                            fullWidth
-                            renderInput={(params) => <TextField {...params} label="Display Mode" />}
+                            renderInput={(params) => (
+                                <TextField {...params} label={t('quality.codec')} />
+                            )}
                         />
-                    </Box>
-                    <Box sx={{paddingTop: 1}}>
+                    )}
+                    <NumberField
+                        label={t('quality.fps')}
+                        min={1}
+                        onChange={(framerate) => setSettings((c) => ({...c, framerate}))}
+                        value={framerate}
+                        fullWidth
+                    />
+                    <Box sx={{display: 'flex', gap: 1}}>
                         <NumberField
-                            label="FrameRate"
-                            min={1}
-                            onChange={(framerate) => setSettingsInput((c) => ({...c, framerate}))}
-                            value={framerate}
-                            fullWidth
-                        />
-                    </Box>
-                    <Box sx={{paddingTop: 1, display: 'flex', gap: 1}}>
-                        <NumberField
-                            label="Max Width (px)"
-                            helperText="0 = unlimited"
+                            label={t('quality.maxWidth')}
+                            helperText={t('quality.unlimited')}
                             min={0}
-                            onChange={(width) => setSettingsInput((c) => ({...c, width}))}
+                            onChange={(width) => setSettings((c) => ({...c, width}))}
                             value={width}
                             fullWidth
                         />
                         <NumberField
-                            label="Max Height (px)"
-                            helperText="0 = unlimited"
+                            label={t('quality.maxHeight')}
+                            helperText={t('quality.unlimited')}
                             min={0}
-                            onChange={(height) => setSettingsInput((c) => ({...c, height}))}
+                            onChange={(height) => setSettings((c) => ({...c, height}))}
                             value={height}
                             fullWidth
                         />
                     </Box>
-                </form>
+                    <button type="submit" hidden />
+                </Box>
             </DialogContent>
             <DialogActions>
-                <Button onClick={() => setOpen(false)} color="primary">
-                    Cancel
-                </Button>
-                <Button onClick={doSubmit} color="primary">
-                    Save
+                <Button onClick={onClose}>{t('common.cancel')}</Button>
+                <Button onClick={() => save()} variant="contained">
+                    {t('common.save')}
                 </Button>
             </DialogActions>
         </Dialog>

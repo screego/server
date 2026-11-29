@@ -16,8 +16,12 @@ func (e *Name) Execute(rooms *Rooms, current ClientInfo) error {
 		return err
 	}
 
-	room.Users[current.ID].Name = e.UserName
+	name := cleanName(e.UserName)
+	if name == "" {
+		return nil
+	}
+	room.Users[current.ID].Name = name
 
-	room.notifyInfoChanged()
+	room.notifyInfoChanged(rooms)
 	return nil
 }

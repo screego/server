@@ -1,7 +1,6 @@
 package config
 
 import (
-	"crypto/rand"
 	"errors"
 	"fmt"
 	"net"
@@ -11,25 +10,19 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/Innovits/RoomCast/config/ipdns"
+	"github.com/Innovits/RoomCast/config/mode"
 	"github.com/joho/godotenv"
 	"github.com/kelseyhightower/envconfig"
 	"github.com/rs/zerolog"
-	"github.com/screego/server/config/ipdns"
-	"github.com/screego/server/config/mode"
 )
 
 var (
-	prefix        = "screego"
-	files         = []string{"screego.config.development.local", "screego.config.development", "screego.config.local", "screego.config"}
-	absoluteFiles = []string{"/etc/screego/server.config"}
+	prefix        = "roomcast"
+	files         = []string{"roomcast.config.development.local", "roomcast.config.development", "roomcast.config.local", "roomcast.config"}
+	absoluteFiles = []string{"/etc/roomcast/server.config"}
 	osExecutable  = os.Executable
 	osStat        = os.Stat
-)
-
-const (
-	AuthModeTurn = "turn"
-	AuthModeAll  = "all"
-	AuthModeNone = "none"
 )
 
 // Config represents the application configuration.
@@ -41,10 +34,8 @@ type Config struct {
 	TLSCertFile string `split_words:"true"`
 	TLSKeyFile  string `split_words:"true"`
 
-	ServerTLS             bool   `split_words:"true"`
-	ServerAddress         string `default:":5050" split_words:"true"`
-	Secret                []byte `split_words:"true"`
-	SessionTimeoutSeconds int    `default:"0" split_words:"true"`
+	ServerTLS     bool   `split_words:"true"`
+	ServerAddress string `default:":5050" split_words:"true"`
 
 	TurnAddress   string `default:":3478" required:"true" split_words:"true"`
 	TurnPortRange string `split_words:"true"`
@@ -54,10 +45,12 @@ type Config struct {
 	TurnExternalSecret string   `split_words:"true"`
 
 	TrustProxyHeaders  bool     `split_words:"true"`
-	AuthMode           string   `default:"turn" split_words:"true"`
 	CorsAllowedOrigins []string `split_words:"true"`
-	UsersFile          string   `split_words:"true"`
 	Prometheus         bool     `split_words:"true"`
+
+	AdminUser     string `split_words:"true"`
+	AdminPassword string `split_words:"true"`
+	DataDir       string `default:"data" split_words:"true"`
 
 	CheckOrigin    func(string) bool `ignored:"true" json:"-"`
 	TurnExternal   bool              `ignored:"true"`
@@ -66,8 +59,6 @@ type Config struct {
 
 	TurnDenyPeers       []string     `default:"0.0.0.0/8,127.0.0.1/8,::/128,::1/128,fe80::/10" split_words:"true"`
 	TurnDenyPeersParsed []*net.IPNet `ignored:"true"`
-
-	CloseRoomWhenOwnerLeaves bool `default:"true" split_words:"true"`
 }
 
 func (c Config) parsePortRange() (uint16, uint16, error) {
@@ -134,18 +125,13 @@ func Get() (Config, []FutureLog) {
 			futureFatal(fmt.Sprintf("cannot parse env params: %s", err)))
 	}
 
-	if config.AuthMode != AuthModeTurn && config.AuthMode != AuthModeAll && config.AuthMode != AuthModeNone {
-		logs = append(logs,
-			futureFatal(fmt.Sprintf("invalid SCREEGO_AUTH_MODE: %s", config.AuthMode)))
-	}
-
 	if config.ServerTLS {
 		if config.TLSCertFile == "" {
-			logs = append(logs, futureFatal("SCREEGO_TLS_CERT_FILE must be set if TLS is enabled"))
+			logs = append(logs, futureFatal("ROOMCAST_TLS_CERT_FILE must be set if TLS is enabled"))
 		}
 
 		if config.TLSKeyFile == "" {
-			logs = append(logs, futureFatal("SCREEGO_TLS_KEY_FILE must be set if TLS is enabled"))
+			logs = append(logs, futureFatal("ROOMCAST_TLS_KEY_FILE must be set if TLS is enabled"))
 		}
 	}
 
@@ -170,50 +156,38 @@ func Get() (Config, []FutureLog) {
 		return false
 	}
 
-	if len(config.Secret) == 0 {
-		config.Secret = make([]byte, 32)
-		if _, err := rand.Read(config.Secret); err == nil {
-			logs = append(logs, FutureLog{
-				Level: zerolog.InfoLevel,
-				Msg:   "SCREEGO_SECRET unset, user logins will be invalidated on restart",
-			})
-		} else {
-			logs = append(logs, futureFatal(fmt.Sprintf("cannot create secret %s", err)))
-		}
-	}
-
 	var errs []FutureLog
 
 	if len(config.TurnExternalIP) > 0 {
 		if len(config.ExternalIP) > 0 {
-			logs = append(logs, futureFatal("SCREEGO_EXTERNAL_IP and SCREEGO_TURN_EXTERNAL_IP must not be both set"))
+			logs = append(logs, futureFatal("ROOMCAST_EXTERNAL_IP and ROOMCAST_TURN_EXTERNAL_IP must not be both set"))
 		}
 
-		config.TurnIPProvider, errs = parseIPProvider(config.TurnExternalIP, "SCREEGO_TURN_EXTERNAL_IP")
+		config.TurnIPProvider, errs = parseIPProvider(config.TurnExternalIP, "ROOMCAST_TURN_EXTERNAL_IP")
 		config.TurnPort = config.TurnExternalPort
 		config.TurnExternal = true
 		logs = append(logs, errs...)
 		if config.TurnExternalSecret == "" {
-			logs = append(logs, futureFatal("SCREEGO_TURN_EXTERNAL_SECRET must be set if external TURN server is used"))
+			logs = append(logs, futureFatal("ROOMCAST_TURN_EXTERNAL_SECRET must be set if external TURN server is used"))
 		}
 	} else if len(config.ExternalIP) > 0 {
-		config.TurnIPProvider, errs = parseIPProvider(config.ExternalIP, "SCREEGO_EXTERNAL_IP")
+		config.TurnIPProvider, errs = parseIPProvider(config.ExternalIP, "ROOMCAST_EXTERNAL_IP")
 		logs = append(logs, errs...)
 		split := strings.Split(config.TurnAddress, ":")
 		config.TurnPort = split[len(split)-1]
 	} else {
-		logs = append(logs, futureFatal("SCREEGO_EXTERNAL_IP or SCREEGO_TURN_EXTERNAL_IP must be set"))
+		logs = append(logs, futureFatal("ROOMCAST_EXTERNAL_IP or ROOMCAST_TURN_EXTERNAL_IP must be set"))
 	}
 
 	min, max, err := config.parsePortRange()
 	if err != nil {
-		logs = append(logs, futureFatal(fmt.Sprintf("invalid SCREEGO_TURN_PORT_RANGE: %s", err)))
+		logs = append(logs, futureFatal(fmt.Sprintf("invalid ROOMCAST_TURN_PORT_RANGE: %s", err)))
 	} else if min == 0 && max == 0 {
 		// valid; no port range
 	} else if min == 0 || max == 0 {
-		logs = append(logs, futureFatal("invalid SCREEGO_TURN_PORT_RANGE: min or max port is 0"))
+		logs = append(logs, futureFatal("invalid ROOMCAST_TURN_PORT_RANGE: min or max port is 0"))
 	} else if min > max {
-		logs = append(logs, futureFatal(fmt.Sprintf("invalid SCREEGO_TURN_PORT_RANGE: min port (%d) is higher than max port (%d)", min, max)))
+		logs = append(logs, futureFatal(fmt.Sprintf("invalid ROOMCAST_TURN_PORT_RANGE: min port (%d) is higher than max port (%d)", min, max)))
 	} else if (max - min) < 40 {
 		logs = append(logs, FutureLog{
 			Level: zerolog.WarnLevel,
@@ -227,7 +201,7 @@ func Get() (Config, []FutureLog) {
 		if err != nil {
 			logs = append(logs, FutureLog{
 				Level: zerolog.FatalLevel,
-				Msg:   fmt.Sprintf("Invalid SCREEGO_TURN_DENY_PEERS %q: %s", cidrString, err),
+				Msg:   fmt.Sprintf("Invalid ROOMCAST_TURN_DENY_PEERS %q: %s", cidrString, err),
 			})
 		} else {
 			config.TurnDenyPeersParsed = append(config.TurnDenyPeersParsed, cidr)
@@ -242,10 +216,13 @@ func Get() (Config, []FutureLog) {
 }
 
 func logDeprecated() []FutureLog {
-	if os.Getenv("SCREEGO_TURN_STRICT_AUTH") != "" {
-		return []FutureLog{{Level: zerolog.WarnLevel, Msg: "The setting SCREEGO_TURN_STRICT_AUTH has been removed."}}
+	var logs []FutureLog
+	for _, name := range []string{"TURN_STRICT_AUTH", "AUTH_MODE", "USERS_FILE", "SECRET", "SESSION_TIMEOUT_SECONDS", "CLOSE_ROOM_WHEN_OWNER_LEAVES"} {
+		if os.Getenv("ROOMCAST_"+name) != "" {
+			logs = append(logs, FutureLog{Level: zerolog.WarnLevel, Msg: "The setting ROOMCAST_" + name + " has been removed."})
+		}
 	}
-	return nil
+	return logs
 }
 
 func getExecutableOrWorkDir() (string, *FutureLog) {
@@ -276,7 +253,7 @@ func getFiles(relativeTo string) []string {
 	}
 	homeDir, err := os.UserHomeDir()
 	if err == nil {
-		result = append(result, filepath.Join(homeDir, ".config/screego/server.config"))
+		result = append(result, filepath.Join(homeDir, ".config/roomcast/server.config"))
 	}
 	result = append(result, absoluteFiles...)
 	return result

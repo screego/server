@@ -29,17 +29,6 @@ var animals = []string{
 	"coyote", "hedgehong", "sheep", "deer",
 }
 
-var colors = []string{
-	"amaranth", "amber", "amethyst", "apricot", "aqua", "aquamarine", "azure",
-	"beige", "black", "blue", "blush", "bronze", "brown", "chocolate",
-	"coffee", "copper", "coral", "crimson", "cyan", "emerald", "fuchsia",
-	"gold", "gray", "green", "harlequin", "indigo", "ivory", "jade",
-	"lavender", "lime", "magenta", "maroon", "moccasin", "olive", "orange",
-	"peach", "pink", "plum", "purple", "red", "rose", "salmon", "sapphire",
-	"scarlet", "silver", "tan", "teal", "tomato", "turquoise", "violet",
-	"white", "yellow",
-}
-
 func r(r *rand.Rand, l []string) string {
 	return l[r.Intn(len(l)-1)]
 }
@@ -47,8 +36,4 @@ func r(r *rand.Rand, l []string) string {
 func NewUserName(s *rand.Rand) string {
 	title := cases.Title(language.English)
 	return title.String(r(s, adjectives)) + " " + title.String(r(s, animals))
-}
-
-func NewRoomName(s *rand.Rand) string {
-	return r(s, adjectives) + "-" + r(s, colors) + "-" + r(s, animals)
 }

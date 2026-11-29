@@ -1,15 +1,27 @@
-# Proxy
+# Reverse proxy
 
-!> When using a proxy enable `SCREEGO_TRUST_PROXY_HEADERS`. See [Configuration](config.md).
+Presentatoren hebben https nodig om hun scherm te delen. Zet daarom een reverse proxy met TLS
+voor RoomCast en zet `ROOMCAST_TRUST_PROXY_HEADERS=true`.
+
+## Caddy (eenvoudigst, regelt zelf certificaten)
+
+```caddyfile
+roomcast.example.com {
+    reverse_proxy 127.0.0.1:5050
+}
+```
+
+Voor een intern netwerk zonder publieke domeinnaam kun je `tls internal` gebruiken; installeer
+dan het Caddy-rootcertificaat op de laptops.
 
 ## nginx
 
 ### At root path
 
 ```nginx
-upstream screego {
+upstream roomcast {
   # Set this to the address configured in
-  # SCREEGO_SERVER_ADDRESS. Default 5050
+  # ROOMCAST_SERVER_ADDRESS. Default 5050
   server 127.0.0.1:5050;
 }
 
@@ -17,11 +29,11 @@ server {
   listen 80;
 
   # Here goes your domain / subdomain
-  server_name screego.example.com;
+  server_name roomcast.example.com;
 
   location / {
-    # Proxy to screego
-    proxy_pass         http://screego;
+    # Proxy to roomcast
+    proxy_pass         http://roomcast;
     proxy_http_version 1.1;
 
     # Set headers for proxying WebSocket
@@ -32,9 +44,9 @@ server {
     # Set proxy headers
     proxy_set_header   X-Real-IP $remote_addr;
     proxy_set_header   X-Forwarded-For $proxy_add_x_forwarded_for;
-    proxy_set_header   X-Forwarded-Proto http;
+    proxy_set_header   X-Forwarded-Proto $scheme;
 
-    # The proxy must preserve the host because screego verifies it with the origin
+    # The proxy must preserve the host because roomcast verifies it with the origin
     # for WebSocket connections
     proxy_set_header   Host $http_host;
   }
@@ -44,9 +56,9 @@ server {
 ### At a sub path
 
 ```nginx
-upstream screego {
+upstream roomcast {
   # Set this to the address configured in
-  # SCREEGO_SERVER_ADDRESS. Default 5050
+  # ROOMCAST_SERVER_ADDRESS. Default 5050
   server 127.0.0.1:5050;
 }
 
@@ -54,13 +66,13 @@ server {
   listen 80;
 
   # Here goes your domain / subdomain
-  server_name screego.example.com;
+  server_name roomcast.example.com;
 
-  location /screego/ {
-    rewrite ^/screego(/.*) $1 break;
+  location /roomcast/ {
+    rewrite ^/roomcast(/.*) $1 break;
   
-    # Proxy to screego
-    proxy_pass         http://screego;
+    # Proxy to roomcast
+    proxy_pass         http://roomcast;
     proxy_http_version 1.1;
 
     # Set headers for proxying WebSocket
@@ -71,9 +83,9 @@ server {
     # Set proxy headers
     proxy_set_header   X-Real-IP $remote_addr;
     proxy_set_header   X-Forwarded-For $proxy_add_x_forwarded_for;
-    proxy_set_header   X-Forwarded-Proto http;
+    proxy_set_header   X-Forwarded-Proto $scheme;
 
-    # The proxy must preserve the host because screego verifies it with the origin
+    # The proxy must preserve the host because roomcast verifies it with the origin
     # for WebSocket connections
     proxy_set_header   Host $http_host;
   }
@@ -92,14 +104,15 @@ The following modules are required:
 
 ```apache
 <VirtualHost *:80>
-    ServerName screego.example.com
+    ServerName roomcast.example.com
     Keepalive On
 
-    # The proxy must preserve the host because screego verifies it with the origin
+    # The proxy must preserve the host because roomcast verifies it with the origin
     # for WebSocket connections
     ProxyPreserveHost On
+    RequestHeader set X-Forwarded-Proto "https"
 
-    # Replace 5050 with the port defined in SCREEGO_SERVER_ADDRESS.
+    # Replace 5050 with the port defined in ROOMCAST_SERVER_ADDRESS.
     # Default 5050
 
     # Proxy web socket requests to /stream
@@ -116,22 +129,23 @@ The following modules are required:
 
 ```apache
 <VirtualHost *:80>
-    ServerName screego.example.com
+    ServerName roomcast.example.com
     Keepalive On
 
-    Redirect 301 "/screego" "/screego/"
+    Redirect 301 "/roomcast" "/roomcast/"
 
-    # The proxy must preserve the host because screego verifies it with the origin
+    # The proxy must preserve the host because roomcast verifies it with the origin
     # for WebSocket connections
     ProxyPreserveHost On
+    RequestHeader set X-Forwarded-Proto "https"
 
     # Proxy web socket requests to /stream
-    ProxyPass "/screego/stream" ws://127.0.0.1:5050/stream retry=0 timeout=5
+    ProxyPass "/roomcast/stream" ws://127.0.0.1:5050/stream retry=0 timeout=5
 
     # Proxy all other requests to /
-    ProxyPass "/screego/" http://127.0.0.1:5050/ retry=0 timeout=5
+    ProxyPass "/roomcast/" http://127.0.0.1:5050/ retry=0 timeout=5
     #                 ^- !!trailing slash is required!!
 
-    ProxyPassReverse /screego/ http://127.0.0.1:5050/
+    ProxyPassReverse /roomcast/ http://127.0.0.1:5050/
 </VirtualHost>
 ```

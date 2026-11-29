@@ -1,5 +1,6 @@
 import {TextField, TextFieldProps} from '@mui/material';
 import React from 'react';
+import {useI18n} from './i18n';
 
 export interface NumberFieldProps {
     value: number;
@@ -14,6 +15,7 @@ export const NumberField = ({
     helperText,
     ...props
 }: NumberFieldProps & Omit<TextFieldProps, 'value' | 'onChange'>) => {
+    const {t} = useI18n();
     const [stringValue, setStringValue] = React.useState<string>(value.toString());
     const [error, setError] = React.useState('');
 
@@ -27,12 +29,12 @@ export const NumberField = ({
                 setStringValue(event.target.value);
                 const i = parseInt(event.target.value, 10);
                 if (Number.isNaN(i)) {
-                    setError('Invalid number');
+                    setError(t('number.invalid'));
                     return;
                 }
 
                 if (i < min) {
-                    setError('Number must be at least ' + min);
+                    setError(t('number.min', {min}));
                     return;
                 }
                 onChange(i);

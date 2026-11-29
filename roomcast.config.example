@@ -1,0 +1,96 @@
+# The service account for the admin panel (/admin). Only the admin can create
+# meeting rooms and change the branding. Leaving one of them empty disables /admin.
+ROOMCAST_ADMIN_USER=admin
+ROOMCAST_ADMIN_PASSWORD=
+
+# Directory where meeting rooms, branding and the uploaded logo are stored.
+ROOMCAST_DATA_DIR=data
+
+# The external ip of the server.
+# When using a dual stack setup define both IPv4 & IPv6 separated by a comma.
+# Execute the following command on the server you want to host RoomCast
+# to find your external ip.
+#   curl 'https://api.ipify.org'
+# Example:
+#   ROOMCAST_EXTERNAL_IP=192.168.178.2,2a01:c22:a87c:e500:2d8:61ff:fec7:f92a
+#
+# If the server doesn't have a static ip, the ip can be obtained via a domain:
+#   ROOMCAST_EXTERNAL_IP=dns:app.roomcast.example.com
+# You can also specify the dns server to use
+#   ROOMCAST_EXTERNAL_IP=dns:app.roomcast.example.com@9.9.9.9:53
+ROOMCAST_EXTERNAL_IP=
+
+# If TLS should be enabled for HTTP requests. Browsers only allow screen sharing
+# over HTTPS (or on localhost), so either enable this setting or serve RoomCast
+# via a TLS reverse proxy. Room displays (watch only) also work over plain HTTP.
+ROOMCAST_SERVER_TLS=false
+# The TLS cert file (only needed if TLS is enabled)
+ROOMCAST_TLS_CERT_FILE=
+# The TLS key file (only needed if TLS is enabled)
+ROOMCAST_TLS_KEY_FILE=
+
+# The address the http server will listen on.
+# Formats:
+# - host:port
+#   Example: 127.0.0.1:5050
+# - unix socket (must be prefixed with unix:)
+#   Example: unix:/my/file/path.socket
+ROOMCAST_SERVER_ADDRESS=0.0.0.0:5050
+
+# The address the TURN server will listen on.
+ROOMCAST_TURN_ADDRESS=0.0.0.0:3478
+
+# Limit the ports that TURN will use for data relaying.
+# Format: min:max
+# Example:
+#   50000:55000
+ROOMCAST_TURN_PORT_RANGE=
+
+# If set, roomcast will not start TURN server and instead use an external TURN server.
+# When using a dual stack setup define both IPv4 & IPv6 separated by a comma.
+# Execute the following command on the server where you host TURN server
+# to find your external ip.
+#   curl 'https://api.ipify.org'
+# Example:
+#   ROOMCAST_TURN_EXTERNAL_IP=192.168.178.2,2a01:c22:a87c:e500:2d8:61ff:fec7:f92a
+#
+# If the turn server doesn't have a static ip, the ip can be obtained via a domain:
+#   ROOMCAST_TURN_EXTERNAL_IP=dns:turn.roomcast.example.com
+# You can also specify the dns server to use
+#   ROOMCAST_TURN_EXTERNAL_IP=dns:turn.roomcast.example.com@9.9.9.9:53
+ROOMCAST_TURN_EXTERNAL_IP=
+
+# The port the external TURN server listens on.
+ROOMCAST_TURN_EXTERNAL_PORT=3478
+
+# Authentication secret for the external TURN server.
+ROOMCAST_TURN_EXTERNAL_SECRET=
+
+# Deny/ban peers within specific CIDRs to prevent TURN server users from
+# accessing machines reachable by the TURN server but not from the internet,
+# useful when the server is behind a NAT.
+#
+# Disallow internal ip addresses: https://en.wikipedia.org/wiki/Reserved_IP_addresses
+# ROOMCAST_TURN_DENY_PEERS=0.0.0.0/8,10.0.0.0/8,100.64.0.0/10,127.0.0.1/8,169.254.0.0/16,172.16.0.0/12,192.0.0.0/24,192.0.2.0/24,192.88.99.0/24,192.168.0.0/16,198.18.0.0/15,198.51.100.0/24,203.0.113.0/24,224.0.0.0/4,239.0.0.0/8,255.255.255.255/32,::/128,::1/128,64:ff9b:1::/48,100::/64,2001::/32,2002::/16,fc00::/7,fe80::/10
+#
+# By default denies local addresses.
+ROOMCAST_TURN_DENY_PEERS=0.0.0.0/8,127.0.0.1/8,::/128,::1/128,fe80::/10
+
+# If reverse proxy headers should be trusted.
+# RoomCast relays all media through its TURN server and uses ip whitelisting
+# for TURN connections. When behind a proxy the ip is always the proxy server.
+# To still allow whitelisting this setting must be enabled and
+# the `X-Real-Ip` header must be set by the reverse proxy.
+ROOMCAST_TRUST_PROXY_HEADERS=false
+
+# Defines origins that will be allowed to access RoomCast (HTTP + WebSocket)
+# The default value is sufficient for most use-cases.
+# Example Value: https://roomcast.example.com,https://sub.gotify.net
+ROOMCAST_CORS_ALLOWED_ORIGINS=
+
+# The loglevel (one of: debug, info, warn, error)
+ROOMCAST_LOG_LEVEL=info
+
+# If roomcast should expose a prometheus endpoint at /metrics. The endpoint
+# requires basic authentication with the admin service account.
+ROOMCAST_PROMETHEUS=false

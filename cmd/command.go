@@ -10,11 +10,10 @@ import (
 
 func Run(version, commitHash string) {
 	app := cli.App{
-		Name:    "screego",
-		Version: fmt.Sprintf("%s; screego/server@%s", version, commitHash),
+		Name:    "roomcast",
+		Version: fmt.Sprintf("%s; roomcast@%s", version, commitHash),
 		Commands: []cli.Command{
 			serveCmd(version),
-			hashCmd,
 		},
 	}
 	err := app.Run(os.Args)

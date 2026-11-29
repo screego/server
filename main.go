@@ -1,8 +1,9 @@
 package main
 
 import (
-	"github.com/screego/server/cmd"
-	pmode "github.com/screego/server/config/mode"
+	"github.com/Innovits/RoomCast/cmd"
+	pmode "github.com/Innovits/RoomCast/config/mode"
+	_ "time/tzdata" // the Docker image has no time zone database
 )
 
 var (
